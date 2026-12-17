@@ -458,6 +458,90 @@ void testVector3ApplyQuaternion() {
   relativeTest(v, Vector3(0.23769846558570862, 0.04965442791581154, -0.8278031349182129));
 }
 
+class _RecordingVector3 extends Vector3 {
+  _RecordingVector3() : super.zero();
+
+  final List<String> writes = <String>[];
+
+  @override
+  void setValues(double x_, double y_, double z_) {
+    writes.add('setValues');
+    super.setValues(x_, y_, z_);
+  }
+
+  @override
+  void setFrom(Vector3 other) {
+    writes.add('setFrom');
+    super.setFrom(other);
+  }
+
+  @override
+  set x(double arg) {
+    writes.add('x');
+    super.x = arg;
+  }
+
+  @override
+  set y(double arg) {
+    writes.add('y');
+    super.y = arg;
+  }
+
+  @override
+  set z(double arg) {
+    writes.add('z');
+    super.z = arg;
+  }
+
+  @override
+  double normalize() {
+    writes.add('normalize');
+    return super.normalize();
+  }
+}
+
+void testVector3NormalizeInto() {
+  final a = Vector3(2.0, -3.0, 6.0);
+  final out = Vector3.zero();
+
+  expect(identical(a.normalizeInto(out), out), isTrue);
+  relativeTest(out, Vector3(2.0 / 7.0, -3.0 / 7.0, 6.0 / 7.0));
+  expect(a, Vector3(2.0, -3.0, 6.0));
+
+  Vector3.zero().normalizeInto(out);
+  expect(out, Vector3.zero());
+
+  a.normalizeInto(a);
+  relativeTest(a, Vector3(2.0 / 7.0, -3.0 / 7.0, 6.0 / 7.0));
+}
+
+void testVector3CopyInto() {
+  final a = Vector3(2.0, -3.0, 6.0);
+  final out = Vector3.zero();
+
+  expect(identical(a.copyInto(out), out), isTrue);
+  expect(out, a);
+}
+
+void testVector3OutParametersWrittenOnce() {
+  final a = Vector3(2.0, -3.0, 6.0);
+  final b = Vector3(-1.0, 4.0, 2.0);
+  final out = _RecordingVector3();
+
+  void expectWrites(void Function() write, List<String> expected) {
+    out.writes.clear();
+    write();
+    expect(out.writes, expected);
+  }
+
+  expectWrites(() => a.normalizeInto(out), ['setValues']);
+  expectWrites(() => Vector3.zero().normalizeInto(out), ['setFrom']);
+  expectWrites(() => a.copyInto(out), ['setFrom']);
+  expectWrites(() => Vector3.min(a, b, out), ['setValues']);
+  expectWrites(() => Vector3.max(a, b, out), ['setValues']);
+  expectWrites(() => Vector3.mix(a, b, 0.5, out), ['setValues']);
+}
+
 void main() {
   group('Vector3', () {
     test('dot product', testVector3DotProduct);
@@ -486,5 +570,8 @@ void main() {
     test('round', testVector3Round);
     test('roundToZero', testVector3RoundToZero);
     test('applyQuaternion', testVector3ApplyQuaternion);
+    test('normalizeInto', testVector3NormalizeInto);
+    test('copyInto', testVector3CopyInto);
+    test('out parameters written once', testVector3OutParametersWrittenOnce);
   });
 }

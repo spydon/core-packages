@@ -263,6 +263,96 @@ void testVector4RoundToZero() {
   expect(v5.storage, orderedEquals(<double>[-1.0, 1.0, -1.0, 1.0]));
 }
 
+class _RecordingVector4 extends Vector4 {
+  _RecordingVector4() : super.zero();
+
+  final List<String> writes = <String>[];
+
+  @override
+  void setValues(double x_, double y_, double z_, double w_) {
+    writes.add('setValues');
+    super.setValues(x_, y_, z_, w_);
+  }
+
+  @override
+  void setFrom(Vector4 other) {
+    writes.add('setFrom');
+    super.setFrom(other);
+  }
+
+  @override
+  set x(double arg) {
+    writes.add('x');
+    super.x = arg;
+  }
+
+  @override
+  set y(double arg) {
+    writes.add('y');
+    super.y = arg;
+  }
+
+  @override
+  set z(double arg) {
+    writes.add('z');
+    super.z = arg;
+  }
+
+  @override
+  set w(double arg) {
+    writes.add('w');
+    super.w = arg;
+  }
+
+  @override
+  double normalize() {
+    writes.add('normalize');
+    return super.normalize();
+  }
+}
+
+void testVector4NormalizeInto() {
+  final a = Vector4(1.0, -1.0, 1.0, -1.0);
+  final out = Vector4.zero();
+
+  expect(identical(a.normalizeInto(out), out), isTrue);
+  relativeTest(out, Vector4(0.5, -0.5, 0.5, -0.5));
+  expect(a, Vector4(1.0, -1.0, 1.0, -1.0));
+
+  Vector4.zero().normalizeInto(out);
+  expect(out, Vector4.zero());
+
+  a.normalizeInto(a);
+  relativeTest(a, Vector4(0.5, -0.5, 0.5, -0.5));
+}
+
+void testVector4CopyInto() {
+  final a = Vector4(1.0, -1.0, 1.0, -1.0);
+  final out = Vector4.zero();
+
+  expect(identical(a.copyInto(out), out), isTrue);
+  expect(out, a);
+}
+
+void testVector4OutParametersWrittenOnce() {
+  final a = Vector4(1.0, -1.0, 1.0, -1.0);
+  final b = Vector4(-2.0, 2.0, 0.0, 3.0);
+  final out = _RecordingVector4();
+
+  void expectWrites(void Function() write, List<String> expected) {
+    out.writes.clear();
+    write();
+    expect(out.writes, expected);
+  }
+
+  expectWrites(() => a.normalizeInto(out), ['setValues']);
+  expectWrites(() => Vector4.zero().normalizeInto(out), ['setFrom']);
+  expectWrites(() => a.copyInto(out), ['setFrom']);
+  expectWrites(() => Vector4.min(a, b, out), ['setValues']);
+  expectWrites(() => Vector4.max(a, b, out), ['setValues']);
+  expectWrites(() => Vector4.mix(a, b, 0.5, out), ['setValues']);
+}
+
 void main() {
   group('Vector4', () {
     test('length', testVector4Length);
@@ -283,5 +373,8 @@ void main() {
     test('ceil', testVector4Ceil);
     test('round', testVector4Round);
     test('roundToZero', testVector4RoundToZero);
+    test('normalizeInto', testVector4NormalizeInto);
+    test('copyInto', testVector4CopyInto);
+    test('out parameters written once', testVector4OutParametersWrittenOnce);
   });
 }

@@ -333,6 +333,107 @@ void testVector2RoundToZero() {
   expect(v5.storage, orderedEquals(<double>[-1.0, 1.0]));
 }
 
+class _RecordingVector2 extends Vector2 {
+  _RecordingVector2() : super.zero();
+
+  final List<String> writes = <String>[];
+
+  @override
+  void setValues(double x_, double y_) {
+    writes.add('setValues');
+    super.setValues(x_, y_);
+  }
+
+  @override
+  void setFrom(Vector2 other) {
+    writes.add('setFrom');
+    super.setFrom(other);
+  }
+
+  @override
+  set x(double arg) {
+    writes.add('x');
+    super.x = arg;
+  }
+
+  @override
+  set y(double arg) {
+    writes.add('y');
+    super.y = arg;
+  }
+
+  @override
+  double normalize() {
+    writes.add('normalize');
+    return super.normalize();
+  }
+}
+
+void testVector2NormalizeInto() {
+  final a = Vector2(3.0, -4.0);
+  final out = Vector2.zero();
+
+  expect(identical(a.normalizeInto(out), out), isTrue);
+  relativeTest(out, Vector2(0.6, -0.8));
+  expect(a, Vector2(3.0, -4.0));
+
+  Vector2.zero().normalizeInto(out);
+  expect(out, Vector2.zero());
+
+  a.normalizeInto(a);
+  relativeTest(a, Vector2(0.6, -0.8));
+}
+
+void testVector2CopyInto() {
+  final a = Vector2(3.0, -4.0);
+  final out = Vector2.zero();
+
+  expect(identical(a.copyInto(out), out), isTrue);
+  expect(out, a);
+}
+
+void testVector2OutParametersWrittenOnce() {
+  final a = Vector2(3.0, -4.0);
+  final b = Vector2(-1.0, 2.0);
+  final out = _RecordingVector2();
+
+  void expectWrites(void Function() write, List<String> expected) {
+    out.writes.clear();
+    write();
+    expect(out.writes, expected);
+  }
+
+  expectWrites(() => a.normalizeInto(out), ['setValues']);
+  expectWrites(() => Vector2.zero().normalizeInto(out), ['setFrom']);
+  expectWrites(() => a.copyInto(out), ['setFrom']);
+  expectWrites(() => Vector2.min(a, b, out), ['setValues']);
+  expectWrites(() => Vector2.max(a, b, out), ['setValues']);
+  expectWrites(() => Vector2.mix(a, b, 0.25, out), ['setValues']);
+}
+
+void testVector2OutParametersOverlappingBuffer() {
+  final b = Vector2(-1.0, 2.0);
+  final storage = Float32List(3);
+  final low = Vector2.fromBuffer(storage.buffer, 0);
+  final high = Vector2.fromBuffer(storage.buffer, Float32List.bytesPerElement);
+
+  storage.setAll(0, [0.0, 3.0, -4.0]);
+  high.normalizeInto(low);
+  relativeTest(low, Vector2(0.6, -0.8));
+
+  storage.setAll(0, [3.0, -4.0, 0.0]);
+  Vector2.min(low, b, high);
+  expect(high, Vector2(-1.0, -4.0));
+
+  storage.setAll(0, [3.0, -4.0, 0.0]);
+  Vector2.max(low, b, high);
+  expect(high, Vector2(3.0, 2.0));
+
+  storage.setAll(0, [3.0, -4.0, 0.0]);
+  Vector2.mix(low, b, 0.25, high);
+  expect(high, Vector2(2.0, -2.5));
+}
+
 void main() {
   group('Vector2', () {
     test('dot product', testVector2DotProduct);
@@ -360,5 +461,9 @@ void main() {
     test('ceil', testVector2Ceil);
     test('round', testVector2Round);
     test('roundToZero', testVector2RoundToZero);
+    test('normalizeInto', testVector2NormalizeInto);
+    test('copyInto', testVector2CopyInto);
+    test('out parameters written once', testVector2OutParametersWrittenOnce);
+    test('out parameters with overlapping buffers', testVector2OutParametersOverlappingBuffer);
   });
 }
