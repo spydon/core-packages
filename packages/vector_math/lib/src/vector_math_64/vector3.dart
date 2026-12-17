@@ -47,18 +47,12 @@ class Vector3 implements Vector {
 
   /// Set the values of [result] to the minimum of [a] and [b] for each line.
   static void min(Vector3 a, Vector3 b, Vector3 result) {
-    final double x = math.min(a.x, b.x);
-    final double y = math.min(a.y, b.y);
-    final double z = math.min(a.z, b.z);
-    result.setValues(x, y, z);
+    result.setValues(math.min(a.x, b.x), math.min(a.y, b.y), math.min(a.z, b.z));
   }
 
   /// Set the values of [result] to the maximum of [a] and [b] for each line.
   static void max(Vector3 a, Vector3 b, Vector3 result) {
-    final double x = math.max(a.x, b.x);
-    final double y = math.max(a.y, b.y);
-    final double z = math.max(a.z, b.z);
-    result.setValues(x, y, z);
+    result.setValues(math.max(a.x, b.x), math.max(a.y, b.y), math.max(a.z, b.z));
   }
 
   /// Interpolate between [min] and [max] with the amount of [a] using a linear

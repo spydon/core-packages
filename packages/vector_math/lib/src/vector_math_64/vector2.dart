@@ -58,9 +58,7 @@ class Vector2 implements Vector {
   /// Interpolate between [min] and [max] with the amount of [a] using a linear
   /// interpolation and store the values in [result].
   static void mix(Vector2 min, Vector2 max, double a, Vector2 result) {
-    final double x = min.x + a * (max.x - min.x);
-    final double y = min.y + a * (max.y - min.y);
-    result.setValues(x, y);
+    result.setValues(min.x + a * (max.x - min.x), min.y + a * (max.y - min.y));
   }
 
   /// Set the values of the vector.

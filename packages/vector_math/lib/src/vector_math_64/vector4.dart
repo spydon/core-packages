@@ -219,11 +219,7 @@ class Vector4 implements Vector {
       out.setFrom(this);
     } else {
       final double d = 1.0 / l;
-      final double x = _v4storage[0] * d;
-      final double y = _v4storage[1] * d;
-      final double z = _v4storage[2] * d;
-      final double w = _v4storage[3] * d;
-      out.setValues(x, y, z, w);
+      out.setValues(_v4storage[0] * d, _v4storage[1] * d, _v4storage[2] * d, _v4storage[3] * d);
     }
     return out;
   }
